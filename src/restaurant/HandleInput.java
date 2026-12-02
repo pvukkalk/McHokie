@@ -100,16 +100,57 @@ public class HandleInput
             menuInitialized = true;
         }
 
+        // Both threads take this lock before touching the models or printing.
+        final Object lock = new Object();
+
+        java.util.concurrent.ScheduledExecutorService timer =
+            java.util.concurrent.Executors
+                .newSingleThreadScheduledExecutor(r -> {
+                    Thread t = new Thread(r);
+                    t.setDaemon(true); // doesn't keep the program alive
+                    return t;
+                });
+
+        // Every 5 seconds: let a waiting car in, then roll for an arrival.
+        timer.scheduleWithFixedDelay(() -> {
+            try
+            {
+                synchronized (lock)
+                {
+                    int before = driveThrough.getCustomers().size()
+                        + inStore.getCustomers().size();
+                    admitWaitingCars();
+                    maybeArrive();
+
+                    int after = driveThrough.getCustomers().size()
+                        + inStore.getCustomers().size();
+
+                    if (after != before)
+                    {
+                        display.refresh();
+                        display.displayOptionMenu();
+                        display.displayMessage("Enter an option:");
+                    }
+                }
+            }
+            catch (RuntimeException exception)
+            {
+                // An uncaught exception would silently cancel all later ticks.
+                display
+                    .displayMessage("Arrival error: " + exception.getMessage());
+            }
+        }, 5, 5, java.util.concurrent.TimeUnit.SECONDS);
+
         boolean running = true;
 
         while (running)
         {
-            admitWaitingCars();
-            maybeArrive();
-            display.refresh();
-            display.displayOptionMenu();
-            display.displayMessage("Enter an option:");
-
+            synchronized (lock)
+            {
+                display.refresh();
+                display.displayOptionMenu();
+                display.displayMessage("Enter an option:");
+            }
             if (!input.hasNextLine())
             {
                 break;
@@ -117,72 +158,76 @@ public class HandleInput
 
             String userInput = input.nextLine().trim();
 
-            try
+            synchronized (lock)
             {
-                if (userInput.equalsIgnoreCase("1"))
+                try
                 {
-                    display.displayMenu();
+                    if (userInput.equalsIgnoreCase("1"))
+                    {
+                        display.displayMenu();
+                    }
+                    else if (userInput.equalsIgnoreCase("1a"))
+                    {
+                        addMenuItem();
+                    }
+                    else if (userInput.equalsIgnoreCase("1b"))
+                    {
+                        removeMenuItem();
+                    }
+                    else if (userInput.equalsIgnoreCase("2"))
+                    {
+                        displayOrdersAndPositions();
+                    }
+                    else if (userInput.equalsIgnoreCase("2a"))
+                    {
+                        takeNextOrder();
+                    }
+                    else if (userInput.equalsIgnoreCase("2b"))
+                    {
+                        completeNextOrder();
+                    }
+                    else if (userInput.equalsIgnoreCase("3"))
+                    {
+                        display.displayDriveThrough();
+                    }
+                    else if (userInput.equalsIgnoreCase("4"))
+                    {
+                        display.displayInStore();
+                    }
+                    else if (userInput.equalsIgnoreCase("5"))
+                    {
+                        display.displayInventory();
+                    }
+                    else if (userInput.equalsIgnoreCase("5a"))
+                    {
+                        addStock();
+                    }
+                    else if (userInput.equalsIgnoreCase("5b"))
+                    {
+                        removeStock();
+                    }
+                    else if (userInput.equalsIgnoreCase("6"))
+                    {
+                        running = false;
+                    }
+                    else
+                    {
+                        display.displayMessage(
+                            "Invalid option. Choose an option shown above.");
+                    }
                 }
-                else if (userInput.equalsIgnoreCase("1a"))
+                catch (IllegalArgumentException exception)
                 {
-                    addMenuItem();
+                    display.displayMessage(exception.getMessage());
                 }
-                else if (userInput.equalsIgnoreCase("1b"))
+                catch (IllegalStateException exception)
                 {
-                    removeMenuItem();
+                    display.displayMessage(exception.getMessage());
                 }
-                else if (userInput.equalsIgnoreCase("2"))
-                {
-                    displayOrdersAndPositions();
-                }
-                else if (userInput.equalsIgnoreCase("2a"))
-                {
-                    takeNextOrder();
-                }
-                else if (userInput.equalsIgnoreCase("2b"))
-                {
-                    completeNextOrder();
-                }
-                else if (userInput.equalsIgnoreCase("3"))
-                {
-                    display.displayDriveThrough();
-                }
-                else if (userInput.equalsIgnoreCase("4"))
-                {
-                    display.displayInStore();
-                }
-                else if (userInput.equalsIgnoreCase("5"))
-                {
-                    display.displayInventory();
-                }
-                else if (userInput.equalsIgnoreCase("5a"))
-                {
-                    addStock();
-                }
-                else if (userInput.equalsIgnoreCase("5b"))
-                {
-                    removeStock();
-                }
-                else if (userInput.equalsIgnoreCase("6"))
-                {
-                    running = false;
-                }
-                else
-                {
-                    display.displayMessage(
-                        "Invalid option. Choose an option shown above.");
-                }
-            }
-            catch (IllegalArgumentException exception)
-            {
-                display.displayMessage(exception.getMessage());
-            }
-            catch (IllegalStateException exception)
-            {
-                display.displayMessage(exception.getMessage());
             }
         }
 
+        timer.shutdownNow();
         display.displayMessage("Program ended.");
     }
 
@@ -606,6 +651,12 @@ public class HandleInput
                 new DriveThroughCustomer("Car " + carNumber, carNumber));
             carNumber++;
             admitWaitingCars();
+            if (!waitingCars.isEmpty())
+            {
+                display.displayMessage(
+                    "A car is waiting outside (" + waitingCars.size()
+                        + " waiting).");
+            }
         }
         else
         {
@@ -618,8 +669,7 @@ public class HandleInput
     /** Lets the next waiting car in if there is room and nobody is ordering. */
     private void admitWaitingCars()
     {
-        if (!waitingCars.isEmpty()
-            && !driveThrough.isFull()
+        if (!waitingCars.isEmpty() && !driveThrough.isFull()
             && !hasUnorderedCar())
         {
             driveThrough.add(waitingCars.removeFirst());
