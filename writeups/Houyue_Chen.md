@@ -1,0 +1,11 @@
+# McHokie Final Reflection
+
+Houyue (Alex) Chen · CS 2114 · Project 3, Deliverable 5
+
+Our original plan focused on taking orders from two lines and completing them through one shared FIFO queue. We kept that queue and added automatic customer arrivals in Deliverable 4. By the final build, the program checked for arrivals every five seconds, so new customers could appear while the employee waited at the main menu. We also tagged orders by service channel so both kinds could share the same queue while still being easy to identify.
+
+In Week 10, I thought separation of concerns mostly meant putting the model, view, and controller into different files. Now I think about who owns each decision. When I worked on `Display` and `HandleInput`, I saw the difference between reading a command, deciding whether it is valid, and showing the result. Once those responsibilities were clear, we could update the console layout without rewriting the rules in `OrderList`. Observer wiring did feel like overhead when I had to trace a submitted order from the customer line to the shared queue and then to the display. Following one order through those classes helped me see which class owned each update.
+
+The timer revealed that both the arrival rules and their scheduling lived in `HandleInput`. When the timing changed, two tests that expected an immediate arrival failed because their scripted session quit before the first check. I contributed revised tests for both arrival types with fixed random outcomes. If I drew the design again, I would give customer admission its own component and have the controller schedule it. That would give the admission rules a direct entry point for testing.
+
+In Go Fish, I used GenAI to spot issues where classes met, such as inconsistent rank formats in `InputHandler` and the game logic. In TableNext, I used it to explain code, review tests, and revise the system diagram, then verified its suggestions against the code and test results. In McHokie, I used it to think through Observer behavior and diagnose the arrival tests. The biggest change for me was learning to give it a specific failure and use the actual test run to decide whether the suggested fix worked. I also used it to help draft and revise this reflection.

@@ -1,7 +1,7 @@
 # McHokie
 
 ## Reflection
-### Deliverable 4:
+### Deliverable 5:
 #### How did your design absorb the change?
 - Our 1 non-trivial feature is a automated line of customers that are ready to order. Additionally, we added checks for invalid values, negative stock, duplicate menu items, and duplicate car numbers.
 #### Did the change cross the model/view line? 
@@ -25,6 +25,12 @@
 - Adam will work on display.
 - Ayaan will work on test cases.
 ---
+## Build, Run, and Test
+1. Import the repository into Eclipse using **File → Import → General → Existing Projects into Workspace**.
+2. Enable **Project → Build Automatically** to compile the project.
+3. Right-click `src/restaurant/Main.java` and select **Run As → Java Application**.
+4. Right-click the project and select **Run As → JUnit Test** to run the JUnit 5 suite.
+
 ## Attribution 
 | File / Class | Team Member(s) | Contribution / Role |
 | :--- | :--- | :--- |
@@ -32,7 +38,7 @@
 | **Display.java** | Alex Chen | Implemented console output for the menu, orders, customers, and inventory; added Observer updates and refresh behavior. |
 | **DriveThrough.java** | Preeti Vukkalkar/Alex Chen | Preeti implemented the class; Alex added duplicate active car-number validation. |
 | **DriveThroughCustomer.java** | Alex Chen | Implemented Customer inheritance, car number validation, and restrictions on changing car numbers after submission. |
- **FoodItem.java** | Adam Bergmaier | Wrote fields, constructor, and public methods |
+| **FoodItem.java** | Adam Bergmaier | Wrote fields, constructor, and public methods |
 | **HandleInput.java** | Adam Bergmaier/Houyue Chen | Adam wrote fields, constructor, and began run method, Houyue used GenAI assistance to write public methods and exception handling |
 | **InStore.java** | Preeti Vukkalkar/Alex Chen | Wrote fields, constructor and public methods. |
 | **Inventory.java** | Adam Bergmaier/Alex Chen | Wrote fields, constructor and public methods |
@@ -42,8 +48,13 @@
 | **Order.java** | Preeti Vukkalkar/Alex Chen | Wrote fields, constructor and public methods. |
 | **OrderList.java** | Preeti Vukkalkar/Alex Chen | Wrote fields, constructor, public methods, Observable and Observer interface methods. |
 | **OrderStatus.java** | Houyue Chen | Defined the DRAFT, QUEUED, and COMPLETED order statuses. |
-| **Observerable.java** | Adam Bergmaier | Wrote interface |
-| **JUnit Testing** | Ayaan Deshmukh/Adam Bergmaier/Alex Chen | Ayaan created the original tests, Adam revised tests and identified unresolved failures, and Alex updated obsolete tests, restored core workflow coverage, and verified all 172 tests locally. |
+| **Observable.java** | Adam Bergmaier | Wrote interface |
+| **CustomerTest.java** | Ayaan Deshmukh/Adam Bergmaier/Alex Chen | Wrote the original customer and car-number validation tests. |
+| **FoodItemTest.java** | Ayaan Deshmukh/Adam Bergmaier/Alex Chen | Wrote the original food item and quantity tests. |
+| **InventoryTest.java** | Ayaan Deshmukh/Adam Bergmaier/Alex Chen | Wrote the original inventory and stock tests. |
+| **MenuTest.java** | Ayaan Deshmukh/Adam Bergmaier/Alex Chen | Wrote the original menu tests. |
+| **OrderTest.java** | Ayaan Deshmukh/Adam Bergmaier/Alex Chen | Wrote the original tests for order contents, totals, and status. |
+| **OrderListTest.java** | Ayaan Deshmukh/Adam Bergmaier/Alex Chen |  Wrote and updated tests for queue behavior, customer arrivals, and order processing. |
 ---
 ## GenAI Note
 - GenAI was used to identify complications in our files, which we referenced to correct any errors so that our application runs smoothly.

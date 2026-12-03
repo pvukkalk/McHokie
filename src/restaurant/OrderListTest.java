@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
  * feed scripted console input with setInput().
  *
  * @author Ayaan Deshmukh
+ * @author Houyue (Alex) Chen (D5 arrival regression tests)
  * @version Nov 12, 2026
  */
 public class OrderListTest
@@ -1167,39 +1168,62 @@ public class OrderListTest
         assertTrue(appOrderList.isEmpty());
     }
 
-    /** A controlled arrival enters the lane before the next command. */
-    @Test
-    public void testControllerCarArrival()
+    /**
+     * Runs the timer's arrival logic once with a fixed arrival type.
+     * The console loop and timer thread are unnecessary for this check.
+     */
+    private void simulateArrival(boolean driveThroughArrival)
+        throws ReflectiveOperationException
     {
         java.util.Random arrival = new java.util.Random()
         {
+            private static final long serialVersionUID = 1L;
+
             @Override
-            public int nextInt(int bound) { return 0; }
+            public int nextInt(int bound)
+            {
+                return 0;
+            }
+
             @Override
-            public boolean nextBoolean() { return true; }
+            public boolean nextBoolean()
+            {
+                return driveThroughArrival;
+            }
         };
-        controller("6\n", arrival).run();
+
+        HandleInput controller = controller("", arrival);
+        java.lang.reflect.Method arrivalMethod =
+            HandleInput.class.getDeclaredMethod("maybeArrive");
+        arrivalMethod.setAccessible(true);
+        arrivalMethod.invoke(controller);
+    }
+
+    /** A drive-through arrival joins the lane with a draft order. */
+    @Test
+    public void testControllerCarArrival() throws ReflectiveOperationException
+    {
+        simulateArrival(true);
+
         assertEquals(1, appDriveThrough.getTotalCars());
-        assertEquals(1, appDriveThrough.getHeadCustomer().getCarNumber());
-        assertEquals(OrderStatus.DRAFT,
-            appDriveThrough.getHeadCustomer().getStatus());
+        DriveThroughCustomer car = appDriveThrough.getHeadCustomer();
+        assertEquals(1, car.getCarNumber());
+        assertEquals(OrderStatus.DRAFT, car.getStatus());
+        assertTrue(appInStore.getCustomers().isEmpty());
         assertTrue(appOrderList.isEmpty());
     }
 
-    /** A controlled walk-in arrival is registered before taking an order. */
+    /** A walk-in joins the in-store line with a draft order. */
     @Test
-    public void testControllerWalkInArrival()
+    public void testControllerWalkInArrival() throws ReflectiveOperationException
     {
-        java.util.Random arrival = new java.util.Random()
-        {
-            @Override
-            public int nextInt(int bound) { return 0; }
-            @Override
-            public boolean nextBoolean() { return false; }
-        };
-        controller("6\n", arrival).run();
+        simulateArrival(false);
+
         assertEquals(1, appInStore.getCustomers().size());
-        assertEquals("Walk-in 1", appInStore.getHeadCustomer().getName());
+        Customer walkIn = appInStore.getHeadCustomer();
+        assertEquals("Walk-in 1", walkIn.getName());
+        assertEquals(OrderStatus.DRAFT, walkIn.getStatus());
+        assertEquals(0, appDriveThrough.getTotalCars());
         assertTrue(appOrderList.isEmpty());
     }
 
